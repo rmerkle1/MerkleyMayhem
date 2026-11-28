@@ -457,8 +457,9 @@ button:disabled { opacity: 0.4; cursor: default; transform: none; }
 }
 
 .sheep-img {
-  width: clamp(50px, 6vw, 80px);
-  height: auto;
+  height: auto;    /* overridden inline when imgH is set */
+  width: auto;
+  max-width: 100px;
   display: block;
 }
 

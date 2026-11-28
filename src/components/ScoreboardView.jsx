@@ -104,6 +104,9 @@ export default function ScoreboardView() {
   // ---- Waiting ----
   if (game.status === 'waiting') {
     const joinUrl = `${window.location.origin}${window.location.pathname}#/?room=${roomCode}`
+    const imgH  = players.length <= 4 ? 72 : players.length <= 6 ? 58 : players.length <= 9 ? 46 : players.length <= 12 ? 38 : 32
+    const slotH = imgH + 20
+    const meadowH = Math.max(160, players.length * slotH + 24)
     return (
       <div className="scoreboard-wrap">
         <div className="waiting-header">
@@ -120,10 +123,10 @@ export default function ScoreboardView() {
           </div>
         </div>
 
-        <div className="meadow-strip">
+        <div className="meadow-strip" style={{ minHeight: `${meadowH}px` }}>
           {players.length === 0
             ? <div className="meadow-empty-msg">Waiting for players to join…</div>
-            : players.map(p => <SheepFigure key={p.id} player={p} allPlayers={players} type="idle" />)
+            : players.map(p => <SheepFigure key={p.id} player={p} allPlayers={players} type="idle" imgH={imgH} />)
           }
         </div>
 
@@ -172,7 +175,8 @@ export default function ScoreboardView() {
     const answeredCount = answers.length
     const showTimer = timer !== null && game.timer_ends_at
     const votingLocked = preVote > 0
-    const slotH = players.length <= 6 ? 68 : players.length <= 10 ? 54 : 44
+    const imgH  = players.length <= 4 ? 72 : players.length <= 6 ? 58 : players.length <= 9 ? 46 : players.length <= 12 ? 38 : 32
+    const slotH = imgH + 20
     const meadowH = Math.max(160, players.length * slotH + 24)
 
     return (
@@ -210,7 +214,7 @@ export default function ScoreboardView() {
         )}
 
         <div className="meadow-strip" style={{ minHeight: `${meadowH}px` }}>
-          {players.map(p => <SheepFigure key={p.id} player={p} allPlayers={players} type="idle" />)}
+          {players.map(p => <SheepFigure key={p.id} player={p} allPlayers={players} type="idle" imgH={imgH} />)}
         </div>
 
         <div className="sb-player-list sb-player-list-compact">
@@ -236,7 +240,8 @@ export default function ScoreboardView() {
     const total = counts[0] + counts[1]
     const majorityChoice = counts[0] > counts[1] ? 0 : counts[1] > counts[0] ? 1 : -1
     const deltas = computeScoreDeltas(players, answers)
-    const slotH = players.length <= 6 ? 68 : players.length <= 10 ? 54 : 44
+    const imgH  = players.length <= 4 ? 72 : players.length <= 6 ? 58 : players.length <= 9 ? 46 : players.length <= 12 ? 38 : 32
+    const slotH = imgH + 20
     const meadowH = Math.max(160, players.length * slotH + 24)
 
     return (
@@ -306,6 +311,7 @@ export default function ScoreboardView() {
                   targetX={targetX}
                   flipped={flipped}
                   slotH={slotH}
+                  imgH={imgH}
                 />
               )
             })}
@@ -338,7 +344,7 @@ export default function ScoreboardView() {
 }
 
 // Animated sheep — stacked in a vertical column, slide left/right on reveal
-function SheepFigureAnimated({ player, allPlayers, animated, targetX, flipped, slotH = 54 }) {
+function SheepFigureAnimated({ player, allPlayers, animated, targetX, flipped, slotH = 60, imgH = 42 }) {
   const [moved, setMoved] = useState(false)
   const [settled, setSettled] = useState(false)
   const hue = getPlayerHue(allPlayers, player.id)
@@ -383,6 +389,8 @@ function SheepFigureAnimated({ player, allPlayers, animated, targetX, flipped, s
         className="sheep-img"
         style={{
           filter: `hue-rotate(${hue}deg)`,
+          height: `${imgH}px`,
+          width: 'auto',
           transform: (isRunning && flipped) ? 'scaleX(-1)' : undefined,
         }}
         alt={player.name}
@@ -393,14 +401,18 @@ function SheepFigureAnimated({ player, allPlayers, animated, targetX, flipped, s
 }
 
 // Sheep in the pasture (larger, with name label)
-function SheepFigure({ player, allPlayers, type, flipped = false }) {
+function SheepFigure({ player, allPlayers, type, flipped = false, imgH }) {
   const hue = getPlayerHue(allPlayers, player.id)
   return (
     <div className="sheep-figure">
       <img
         src={getSheepSrc(player.gender, type)}
         className="sheep-img"
-        style={{ filter: `hue-rotate(${hue}deg)`, transform: flipped ? 'scaleX(-1)' : undefined }}
+        style={{
+          filter: `hue-rotate(${hue}deg)`,
+          transform: flipped ? 'scaleX(-1)' : undefined,
+          ...(imgH ? { height: `${imgH}px`, width: 'auto' } : {}),
+        }}
         alt={player.name}
       />
       <div className="sheep-name-label">{player.name}</div>
