@@ -357,18 +357,17 @@ button:disabled { opacity: 0.4; cursor: default; transform: none; }
   background-image: url('/MerkleyMayhem/sheep/meadow.png');
   background-size: cover;
   background-position: bottom center;
-  height: clamp(130px, 20vh, 180px);
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 0.4rem;
-  padding: 0.5rem 1rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.5rem 0.5rem 0.75rem;
+  min-height: 160px;
 }
 
 /* Animated reveal version — sheep are position:absolute inside */
 .meadow-strip-animated {
-  flex-wrap: nowrap;
+  display: block;  /* absolute children, no flex */
 }
 
 .meadow-empty-msg {
@@ -484,7 +483,6 @@ button:disabled { opacity: 0.4; cursor: default; transform: none; }
 
 .sheep-figure-animated {
   position: absolute;
-  bottom: 8px;
   left: 50%;
   display: flex;
   flex-direction: column;

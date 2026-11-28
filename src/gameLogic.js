@@ -31,9 +31,9 @@ export function computeScoreDeltas(players, answers) {
 
   const counts = [0, 1].map(c => answers.filter(a => a.choice === c).length)
 
-  // Tie: everyone gets 0.5
+  // Tie: everyone who voted gets 1 point, no bonuses or penalties
   if (counts[0] === counts[1]) {
-    answers.forEach(a => { deltas[a.player_id] = 0.5 })
+    answers.forEach(a => { deltas[a.player_id] = 1 })
     return deltas
   }
 

@@ -172,6 +172,8 @@ export default function ScoreboardView() {
     const answeredCount = answers.length
     const showTimer = timer !== null && game.timer_ends_at
     const votingLocked = preVote > 0
+    const slotH = players.length <= 6 ? 68 : players.length <= 10 ? 54 : 44
+    const meadowH = Math.max(160, players.length * slotH + 24)
 
     return (
       <div className="scoreboard-wrap">
@@ -207,7 +209,7 @@ export default function ScoreboardView() {
           </div>
         )}
 
-        <div className="meadow-strip">
+        <div className="meadow-strip" style={{ minHeight: `${meadowH}px` }}>
           {players.map(p => <SheepFigure key={p.id} player={p} allPlayers={players} type="idle" />)}
         </div>
 
@@ -234,6 +236,8 @@ export default function ScoreboardView() {
     const total = counts[0] + counts[1]
     const majorityChoice = counts[0] > counts[1] ? 0 : counts[1] > counts[0] ? 1 : -1
     const deltas = computeScoreDeltas(players, answers)
+    const slotH = players.length <= 6 ? 68 : players.length <= 10 ? 54 : 44
+    const meadowH = Math.max(160, players.length * slotH + 24)
 
     return (
       <div className="scoreboard-wrap">
@@ -266,9 +270,9 @@ export default function ScoreboardView() {
           </div>
         )}
 
-        {/* Animated pasture — sheep run from center to their chosen side */}
+        {/* Animated pasture — sheep run from column to their chosen side */}
         {q && (
-          <div className="meadow-strip meadow-strip-animated">
+          <div className="meadow-strip meadow-strip-animated" style={{ height: `${meadowH}px` }}>
             <div className="pasture-label-left">{q.choices[0]}</div>
             <div className="pasture-label-right">{q.choices[1]}</div>
             {players.map(p => {
@@ -285,13 +289,9 @@ export default function ScoreboardView() {
                 const n = sideAnswers.length
 
                 if (side === 0) {
-                  // A side → goes left. Fastest = farthest left (most negative X).
-                  // GIF faces right by default, so flip to face left.
                   targetX = n === 1 ? -42 : -(42 - 34 * rank / (n - 1))
                   flipped = true
                 } else {
-                  // B side → goes right. Fastest = farthest right (most positive X).
-                  // GIF already faces right, no flip needed.
                   targetX = n === 1 ? 42 : 42 - 34 * rank / (n - 1)
                   flipped = false
                 }
@@ -305,6 +305,7 @@ export default function ScoreboardView() {
                   animated={sheepAnimated}
                   targetX={targetX}
                   flipped={flipped}
+                  slotH={slotH}
                 />
               )
             })}
@@ -336,33 +337,42 @@ export default function ScoreboardView() {
   return null
 }
 
-// Animated sheep — spread in a visible row during idle, slide to their side on reveal
-function SheepFigureAnimated({ player, allPlayers, animated, targetX, flipped }) {
+// Animated sheep — stacked in a vertical column, slide left/right on reveal
+function SheepFigureAnimated({ player, allPlayers, animated, targetX, flipped, slotH = 54 }) {
+  const [moved, setMoved] = useState(false)
   const [settled, setSettled] = useState(false)
   const hue = getPlayerHue(allPlayers, player.id)
 
-  // Compute this sheep's position in the initial idle row.
-  // Sorted by UUID for stability; evenly spread across the center.
   const sorted = [...allPlayers].sort((a, b) => a.id.localeCompare(b.id))
   const idx = sorted.findIndex(p => p.id === player.id)
-  const N = allPlayers.length
-  const step = N <= 1 ? 0 : Math.min(60 / (N - 1), 10) // vw between sheep
-  const initialX = (idx - (N - 1) / 2) * step          // vw from center
+  const topPx = idx * slotH + 12  // vertical position in column
 
-  // Non-answerers (targetX === 0) stay in their row position throughout.
-  const shouldAnimate = animated && targetX !== 0
-  const isRunning    = shouldAnimate && !settled
+  // Double-RAF: set transition:none + initial position first, then apply transition + target.
+  // This ensures the browser paints the starting state before the transition begins.
+  useEffect(() => {
+    if (!animated || targetX === 0) {
+      setMoved(false)
+      setSettled(false)
+      return
+    }
+    let raf1 = requestAnimationFrame(() => {
+      let raf2 = requestAnimationFrame(() => setMoved(true))
+      return () => cancelAnimationFrame(raf2)
+    })
+    return () => cancelAnimationFrame(raf1)
+  }, [animated, targetX])
+
+  const isRunning = moved && !settled
 
   return (
     <div
       className="sheep-figure-animated"
       style={{
-        transform: shouldAnimate
+        top: `${topPx}px`,
+        transform: moved
           ? `translateX(calc(-50% + ${targetX}vw))`
-          : `translateX(calc(-50% + ${initialX}vw))`,
-        transition: shouldAnimate
-          ? 'transform 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)'
-          : 'none',
+          : 'translateX(-50%)',
+        transition: moved ? 'transform 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)' : 'none',
       }}
       onTransitionEnd={e => {
         if (e.propertyName === 'transform') setSettled(true)
