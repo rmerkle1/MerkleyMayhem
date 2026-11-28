@@ -22,6 +22,9 @@ export default function ScoreboardView() {
   useEffect(() => {
     load()
 
+    // Poll every 3s as a fallback in case subscriptions miss events (e.g. on restart)
+    const poll = setInterval(load, 3000)
+
     const channel = supabase
       .channel(`scoreboard-${roomCode}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'games',
@@ -30,7 +33,7 @@ export default function ScoreboardView() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'answers' }, () => load())
       .subscribe()
 
-    return () => supabase.removeChannel(channel)
+    return () => { clearInterval(poll); supabase.removeChannel(channel) }
   }, [roomCode])
 
   useEffect(() => {
