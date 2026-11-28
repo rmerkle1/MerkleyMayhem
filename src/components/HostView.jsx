@@ -314,17 +314,18 @@ function HostGame({ roomCode }) {
       }
       // Delete all answers for this game
       await supabase.from('answers').delete().eq('game_id', game.id)
-      // Reset game to waiting
-      await supabase.from('games').update({
+      // Reset game to waiting — use 0 for NOT NULL INT columns, omit nullable timestamp columns
+      const { error: gErr } = await supabase.from('games').update({
         status: 'waiting',
         current_question: 0,
         question_phase: 'voting',
         resolved_through: -1,
         timer_ends_at: null,
         timer_paused: false,
-        timer_remaining_secs: null,
+        timer_remaining_secs: 0,
         voting_opens_at: null,
       }).eq('id', game.id)
+      if (gErr) { setError('Restart failed: ' + gErr.message); return }
       await load()
     } finally {
       setBusy(false)
@@ -517,7 +518,10 @@ function HostGame({ roomCode }) {
           </div>
           <div className="host-controls" style={{ marginTop: '1.5rem' }}>
             <button className="btn-primary" onClick={restartGame} disabled={busy}>
-              {busy ? 'Restarting…' : 'Restart Game'}
+              {busy ? 'Restarting…' : 'Restart (same questions)'}
+            </button>
+            <button className="btn-secondary" onClick={() => navigate('/host')} disabled={busy}>
+              New Game (new questions)
             </button>
           </div>
         </div>
